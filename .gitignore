@@ -38,3 +38,8 @@ out/
 
 .env.dev
 .DS_Store
+
+### 로그파일
+*.log
+*.log.gz
+logs/
