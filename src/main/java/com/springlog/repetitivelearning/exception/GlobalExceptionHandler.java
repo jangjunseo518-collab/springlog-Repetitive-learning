@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -42,6 +43,7 @@ public class GlobalExceptionHandler {
         }
       }
     );
+    log.warn("[{}] 필드 검증 실패: {}", errorCode.getCode(), errors);
     pd.setProperty("errors", errors);
     return pd;
   }
@@ -49,6 +51,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(IllegalArgumentException.class)
   public ProblemDetail illegalArgumentException(IllegalArgumentException e) {
    ErrorCode errorCode = ErrorCode.INVALID_INPUT;
+    log.warn("[{}] 잘못된 입력값: {}", errorCode.getCode(), e.getMessage());
 
     ProblemDetail pd = problem(errorCode.getCode(), errorCode.getHttpStatus(),
         "잘못된 입력값", e.getMessage());
@@ -66,6 +69,15 @@ public class GlobalExceptionHandler {
     return pd;
   }
 
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  public ProblemDetail handleHttpMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+    ErrorCode errorCode = ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+    log.warn("[{}] 지원하지 않는 Content-Type: {}", errorCode.getCode(), e.getContentType());
+
+    return problem(errorCode.getCode(), errorCode.getHttpStatus(),
+        errorCode.getDefaultMessage(),  e.getMessage());
+  }
+
   @ExceptionHandler(BusinessException.class)
   public ProblemDetail handleBusinessException(BusinessException e) {
     ErrorCode errorCode = e.getErrorCode();
@@ -73,7 +85,7 @@ public class GlobalExceptionHandler {
     if(errorCode.getHttpStatus().is5xxServerError()) {
       log.error("[{}] {}", errorCode.getCode(), e.getMessage(), e);
     } else  {
-      log.warn("[{}] {}", errorCode, e.getMessage());
+      log.warn("[{}] {}", errorCode.getCode(), e.getMessage());
     }
 
     ProblemDetail pd = problem(errorCode.getCode(), errorCode.getHttpStatus(),
