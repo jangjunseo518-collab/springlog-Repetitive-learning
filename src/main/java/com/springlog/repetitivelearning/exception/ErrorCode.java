@@ -35,6 +35,7 @@ public enum ErrorCode {
   // Common 예외코드
   INVALID_INPUT("C001", HttpStatus.BAD_REQUEST, "입력값이 올바르지 않습니다."),
   UNSUPPORTED_MEDIA_TYPE("C002", HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 형식입니다."),
+  RESOURCE_NOT_FOUND("C003", HttpStatus.NOT_FOUND, "요청한 경로를 찾을 수 없습니다."),
   INTERNAL_ERROR("C999", HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 문제가 발생했습니다.");
 
 

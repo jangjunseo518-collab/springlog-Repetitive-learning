@@ -13,6 +13,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 @Slf4j
@@ -76,6 +77,16 @@ public class GlobalExceptionHandler {
 
     return problem(errorCode.getCode(), errorCode.getHttpStatus(),
         errorCode.getDefaultMessage(),  e.getMessage());
+  }
+
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ProblemDetail handleNoResourceFound(NoResourceFoundException e) {
+    ErrorCode errorCode = ErrorCode.RESOURCE_NOT_FOUND;
+    log.warn("[{}] 존재하지 않는 경로: /{}", errorCode.getCode(), e.getResourcePath());
+
+    return problem(errorCode.getCode(), errorCode.getHttpStatus(),
+        errorCode.getDefaultMessage(),
+        "요청한 경로를 찾을 수 없습니다. path: /" + e.getResourcePath());
   }
 
   @ExceptionHandler(BusinessException.class)
