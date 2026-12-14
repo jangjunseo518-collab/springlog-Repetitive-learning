@@ -8,8 +8,12 @@ spring:
       enabled: true
       max-file-size: 10MB
       max-request-size: 20MB
+
+
 server:
   port: 8080
+
+
 management:
   endpoints:
     web:
@@ -19,3 +23,12 @@ management:
   endpoint:
     health:
       show-details: never
+  info:
+    env:
+      enabled: true
+
+
+info:
+  app:
+    name: springlog-repetitive-learning
+    description: 학습 활동 기록 서비스

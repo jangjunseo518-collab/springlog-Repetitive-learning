@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.springlog.repetitivelearning'
-version = '0.0.1-SNAPSHOT'
+version = '0.0.1-SNAPSHOT' //내 서비스의 버전 명시
 
 java {
 	toolchain {
@@ -43,4 +43,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+springBoot {
+	buildInfo()
 }
