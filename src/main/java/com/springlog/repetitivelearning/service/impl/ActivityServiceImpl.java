@@ -30,6 +30,9 @@ import com.springlog.repetitivelearning.security.LoginUser;
 import com.springlog.repetitivelearning.service.ActivityService;
 import com.springlog.repetitivelearning.service.file.FileStorage;
 import com.springlog.repetitivelearning.service.helper.paging.PagingSetup;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -52,12 +55,14 @@ public class ActivityServiceImpl implements ActivityService {
   private final UserRepository userRepository;
   private final FileStorage fileStorage;
   private final AuditLogRepository auditLogRepository;
+  private final MeterRegistry meterRegistry;
 
   @Override
   @Transactional
   public ActivityResponse createActivity(CreateActivityRequest request,
       MultipartFile file, Long ownerId) {
 
+    Timer.Sample sample = Timer.start(meterRegistry);
     User owner = userRepository.findById(ownerId).orElseThrow(
         () -> new OwnerNotFoundException(ownerId)
     );
@@ -80,6 +85,15 @@ public class ActivityServiceImpl implements ActivityService {
     //로그
     log.info("활동 생성 완료 id: {}, category: {}", saved.getId(), saved.getCategory());
 
+    Counter.builder("sprintlog.activity.created")
+        .description("생성된 활동 수")
+        .tag("category", saved.getCategory().name())
+        .register(meterRegistry)
+        .increment();
+
+    sample.stop(Timer.builder("sprintlog.activity.create.duration")
+        .description("활동 생성 처리 시간")
+        .register(meterRegistry));
 
     return ActivityResponse.from(saved);
   }
