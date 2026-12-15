@@ -37,7 +37,6 @@ public class SecurityConfig {
             .requestMatchers("/api/v1/auth/whoami").authenticated()
             // 공개 읽기
             .requestMatchers(HttpMethod.GET, "/api/activities", "/api/activities/**").permitAll()
-            .requestMatchers(HttpMethod.GET, "/health").permitAll()
             // 감사 로그
             .requestMatchers(HttpMethod.GET, "/api/audit-logs/**").hasRole("ADMIN")
             // 회원가입
