@@ -30,6 +30,9 @@ import com.springlog.repetitivelearning.security.LoginUser;
 import com.springlog.repetitivelearning.service.ActivityService;
 import com.springlog.repetitivelearning.service.file.FileStorage;
 import com.springlog.repetitivelearning.service.helper.paging.PagingSetup;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -52,12 +55,14 @@ public class ActivityServiceImpl implements ActivityService {
   private final UserRepository userRepository;
   private final FileStorage fileStorage;
   private final AuditLogRepository auditLogRepository;
+  private final MeterRegistry meterRegistry;
 
   @Override
   @Transactional
   public ActivityResponse createActivity(CreateActivityRequest request,
       MultipartFile file, Long ownerId) {
 
+    Timer.Sample sample = Timer.start(meterRegistry);
     User owner = userRepository.findById(ownerId).orElseThrow(
         () -> new OwnerNotFoundException(ownerId)
     );
@@ -74,7 +79,21 @@ public class ActivityServiceImpl implements ActivityService {
 
     LearningActivity saved = activityRepository.save(activity);
 
-    recordAuditLog(ActionCategory.CREATE, "활동 생성", saved);
+    //감사
+    recordAuditLog(ActionCategory.CREATE, "활동 생성",  saved);
+
+    //로그
+    log.info("활동 생성 완료 id: {}, category: {}", saved.getId(), saved.getCategory());
+
+    Counter.builder("sprintlog.activity.created")
+        .description("생성된 활동 수")
+        .tag("category", saved.getCategory().name())
+        .register(meterRegistry)
+        .increment();
+
+    sample.stop(Timer.builder("sprintlog.activity.create.duration")
+        .description("활동 생성 처리 시간")
+        .register(meterRegistry));
 
     return ActivityResponse.from(saved);
   }
@@ -124,10 +143,13 @@ public class ActivityServiceImpl implements ActivityService {
 
     LearningActivity saved = activityRepository.save(activity);
 
+    //감사
     recordAuditLog(ActionCategory.UPDATE,
         "태그추가"
                  +"\n추가 전 태그: " + beforeAddTags
                  +"\n추가 태그: " + afterAddTags, saved);
+    //로그
+    log.info("태그 추가 완료 id: {}, 추가된 태그: {}", activityId, afterAddTags);
 
     return ActivityResponse.from(saved);
   }
@@ -166,10 +188,13 @@ public class ActivityServiceImpl implements ActivityService {
         .toList();
 
     if(removeTag) {
+      //감사
       recordAuditLog(ActionCategory.UPDATE,
           "태그 삭재"
                    +"\n삭재 전 태그: " + beforeDeleteTags
                    +"\n삭재 된 태그: " + deletedTagList, activity);
+      //로그
+      log.info("태그 삭제 완료 id: {}, 삭제된 태그: {}", activityId, deletedTagList);
     }
   }
 
@@ -212,12 +237,14 @@ public class ActivityServiceImpl implements ActivityService {
       return activities.stream().map(ActivityResponse::from).toList();
     }
     if(searchRequest.titleKeyword()!= null && !searchRequest.titleKeyword().isBlank()){
-      List<LearningActivity> activities = activityRepository.findByTitleContainingIgnoreCaseAndVisibility(
+      List<LearningActivity> activities =
+          activityRepository.findByTitleContainingIgnoreCaseAndVisibility(
           searchRequest.titleKeyword(), visibility);
       return activities.stream().map(ActivityResponse::from).toList();
     }
     if(searchRequest.minMinutes() != null){
-      List<LearningActivity> activities = activityRepository.findByMinutesGreaterThanEqualAndVisibility(
+      List<LearningActivity> activities =
+          activityRepository.findByMinutesGreaterThanEqualAndVisibility(
           searchRequest.minMinutes(), visibility);
       return activities.stream().map(ActivityResponse::from).toList();
     }
@@ -240,10 +267,13 @@ public class ActivityServiceImpl implements ActivityService {
     activity.changeTitle(request.title());
     LearningActivity saved = activityRepository.save(activity);
 
+    //감사
     recordAuditLog(ActionCategory.UPDATE,
         "활동 재목 변경"
                  +"\n변경 전 title: " + beforeChangeTitle
                  +"\n변경 후 title: " + saved.getTitle(), saved);
+    //로그
+    log.info("활동 제목 변경 완료 id: {}", activityId);
 
     return ActivityResponse.from(saved);
   }
@@ -262,11 +292,16 @@ public class ActivityServiceImpl implements ActivityService {
     activity.increaseMinutes(request.minutes());
     LearningActivity saved = activityRepository.save(activity);
 
+    //감사
     recordAuditLog(ActionCategory.UPDATE,
         "학습시간 증가"
                 +"\n증가 전 학습 시간: " + beforeIncreaseMinutes
                 +"\n증가 학습 시간: " + request.minutes()
                 +"\n현재 학습 시간: " + saved.getMinutes(), saved);
+
+    //로그
+    log.info("학습 시간 증가 완료 id: {}, 증가: {}분, 현재: {}분",
+        activityId, request.minutes(), saved.getMinutes());
 
     return ActivityResponse.from(saved);
   }
@@ -284,10 +319,13 @@ public class ActivityServiceImpl implements ActivityService {
    activity.changeToPublic();
     LearningActivity saved = activityRepository.save(activity);
 
+    //감사
     recordAuditLog(ActionCategory.UPDATE,
         "공개 활동으로 변경"
                   +"\n기존 공개여부: " + beforeChangeToPublic
                   +"\n현재 공개여부: " +  saved.getVisibility(), saved);
+    //로그
+    log.info("활동 공개 전환 완료 id: {}", activityId);
 
     return ActivityResponse.from(saved);
   }
@@ -305,10 +343,14 @@ public class ActivityServiceImpl implements ActivityService {
     activity.changeToPrivate();
     LearningActivity saved = activityRepository.save(activity);
 
+    //감사
     recordAuditLog(ActionCategory.UPDATE,
     "비공개 활동으로 변경"
             +"\n변경 전 공개 여부: " + beforeChangeToPrivate
             +"\n변경 후 공개 여부: " +  saved.getVisibility(), saved);
+
+    //로그
+    log.info("활동 비공개 전환 완료 id: {}", activityId);
 
     return ActivityResponse.from(saved);
   }
@@ -324,13 +366,14 @@ public class ActivityServiceImpl implements ActivityService {
     String attachmentFile = activity.getAttachmentFile();
     fileStorage.deleteFile(attachmentFile);
 
+    //감사
     recordAuditLog(ActionCategory.DELETE,
         "활동 삭재", activity);
 
     activityRepository.delete(activity);
 
-
-    log.info("활동 삭재 완료 id: {} ", activityId);
+    //로그
+    log.info("활동 삭제 완료 id: {} ", activityId);
   }
 
   @Override

@@ -16,5 +16,12 @@ logging:
   level:
     org.hibernate.SQL: debug
 
+management:
+  server:
+    port: 9090
+  endpoint:
+    health:
+      show-details: always
+
 sprintlog:
   file-directory: /Users/jangjunseo/Desktop/실무 실습/upload
