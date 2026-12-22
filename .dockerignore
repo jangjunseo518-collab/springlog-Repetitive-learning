@@ -1,0 +1,30 @@
+# Git / IDE
+.git
+.gitignore
+.idea
+*.iml
+.vscode
+
+# 빌드 결과물 (이미지 안에서 새로 빌드한다)
+build/
+.gradle/
+out/
+
+# 로그, 업로드 파일
+logs/
+**/*.log
+**/*.log.gz
+upload/
+uploads/
+
+# 비밀 정보 (이미지에 들어가면 안 된다)
+.env
+.env.*
+
+# 도커 관련 파일 자체
+Dockerfile
+.dockerignore
+compose.yaml
+
+# 문서
+*.md
