@@ -23,4 +23,7 @@ COPY --from=build /workspace/build/libs/*.jar app.jar
 
 EXPOSE 8080
 
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=5 \
+  CMD curl -fs http://localhost:9090/management/health || exit 1
+
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
